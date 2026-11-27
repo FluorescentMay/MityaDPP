@@ -33,7 +33,7 @@ int main() {
             // std::string text = event.command.usr.username + " says... " + user_input;
             std::string text = user_input;
 
-            cv::Mat image = cv::imread("mityaicon.png");
+            cv::Mat image = cv::imread("./images/Mitya8.png");
             // cv::putText(image, text, org, fontFace, fontScale, color, thickness, lineType);
             cv::putText(image,
                         text,
@@ -43,11 +43,11 @@ int main() {
                         cv::Scalar(93, 0, 156), // colour
                         2, // text thiccness
                         cv::LINE_AA);
-            cv::imwrite("mityaoutput.png", image);
+            cv::imwrite("./output/mityaoutput.png", image);
             cv::waitKey(0);
 
             dpp::message msg(event.command.channel_id, text);
-            msg.add_file("mityaoutput.png", dpp::utility::read_file("mityaoutput.png"));
+            msg.add_file("./output/mityaoutput.png", dpp::utility::read_file("./output/mityaoutput.png"));
 
             event.reply(msg);
         }
