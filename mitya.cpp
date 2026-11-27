@@ -13,29 +13,32 @@ using json = nlohmann::json;
 
 int main() {
     json reader;
+
     std::ifstream reading("token.json", std::ifstream::binary);
     reading >> reader;
-
     const auto &token = reader["token"];
 
     dpp::cluster bot(token, dpp::i_default_intents | dpp::i_message_content);
 
+    /* --------------- M E S S A G E L I S T E N E R --------------- */
     bot.on_message_create([&bot](const dpp::message_create_t& event) {
         if (event.msg.author.is_bot() || event.msg.content.empty()) {
             return;
         }
         else if (dpp::lowercase(event.msg.content).find("idea") != std::string::npos) {
             bot.message_add_reaction(event.msg.id, event.msg.channel_id, dpp::unicode_emoji::bulb);
-            event.reply("I got an idea!", true);
+            //event.reply("I got an idea!", true);
         }
     });
+
+    /* --------------- S L A S H C O M M A N D S --------------- */
     bot.on_slashcommand([](const dpp::slashcommand_t& event) {
         if (event.command.get_command_name() == "quote") {
             std::string user_input = std::get<std::string>(event.get_parameter("user_input"));
             // std::string text = event.command.usr.username + " says... " + user_input;
             std::string text = user_input;
 
-            /* ----- IMAGE ----- */
+            /* --------------- I M A G E --------------- */
             std::string imagePath = "./images";
             std::vector<std::string> images;
 
@@ -46,16 +49,17 @@ int main() {
             std::mt19937 gen{std::random_device{}()};
             std::uniform_int_distribution<std::size_t> dist(0, images.size() - 1);
             int randomIndex = dist(gen);
-
             std::string randomImage = images[randomIndex];
 
             cv::Mat image = cv::imread(randomImage);
+            int textX = (image.cols - text.length()) / 2;
+            cv::Point org(textX, 50);
             // cv::putText(image, text, org, fontFace, fontScale, color, thickness, lineType);
             cv::putText(image,
                         text,
-                        cv::Point(10, 50),
+                        org,
                         cv::FONT_HERSHEY_TRIPLEX,
-                        1, // scale
+                        1.2, // scale
                         cv::Scalar(93, 0, 156), // colour
                         2, // text thiccness
                         cv::LINE_AA);
