@@ -1,0 +1,84 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <nlohmann/json.hpp>
+#include <opencv2/opencv.hpp>
+#include <dpp/dpp.h>
+#include <dpp/unicode_emoji.h>
+#include <cstdlib>
+
+using json = nlohmann::json;
+
+int main() {
+    json reader;
+    std::ifstream reading("token.json", std::ifstream::binary);
+    reading >> reader;
+
+    const auto &token = reader["token"];
+
+    dpp::cluster bot(token, dpp::i_default_intents | dpp::i_message_content);
+
+    bot.on_message_create([&bot](const dpp::message_create_t& event) {
+        if (event.msg.author.is_bot() || event.msg.content.empty()) {
+            return;
+        }
+        else if (dpp::lowercase(event.msg.content).find("idea") != std::string::npos) {
+            bot.message_add_reaction(event.msg.id, event.msg.channel_id, dpp::unicode_emoji::bulb);
+            event.reply("I got an idea!", true);
+        }
+    });
+    bot.on_slashcommand([](const dpp::slashcommand_t& event) {
+        if (event.command.get_command_name() == "quote") {
+            std::string user_input = std::get<std::string>(event.get_parameter("user_input"));
+            // std::string text = event.command.usr.username + " says... " + user_input;
+            std::string text = user_input;
+
+            cv::Mat image = cv::imread("mityaicon.png");
+            // cv::putText(image, text, org, fontFace, fontScale, color, thickness, lineType);
+            cv::putText(image,
+                        text,
+                        cv::Point(10, 50),
+                        cv::FONT_HERSHEY_TRIPLEX,
+                        1, // scale
+                        cv::Scalar(93, 0, 156), // colour
+                        2, // text thiccness
+                        cv::LINE_AA);
+            cv::imwrite("mityaoutput.png", image);
+            cv::waitKey(0);
+
+            dpp::message msg(event.command.channel_id, text);
+            msg.add_file("mityaoutput.png", dpp::utility::read_file("mityaoutput.png"));
+
+            event.reply(msg);
+        }
+        else if (event.command.get_command_name() == "help") {
+            dpp::embed embed = dpp::embed()
+            .set_color(0x8256FF)
+            .set_title("Mitya C++ Commands")
+            .set_author("Mitya", "https://genshin-impact.fandom.com/wiki/Mitya", "https://static.wikia.nocookie.net/gensin-impact/images/f/fd/Mitya_Icon.png/revision/latest?cb=20260812125544")
+            .set_description("Good morning, friend! Wait, is it morning? Ah, doesn't matter! Anyway, please step into my office... Great, sit right here. Someone will be right with you. Just tell them you're Mitya, an expert from the Energy Commission. Got that? Okay, bye bye!")
+            .set_image("https://static.wikia.nocookie.net/gensin-impact/images/c/c2/Version_7.2_Event_Calendar_Wallpaper.png/revision/latest/scale-to-width-down/1000?cb=20261027042026")
+            .set_timestamp(time(0));
+
+            dpp::message emsg(event.command.channel_id, embed);
+            event.reply(emsg);
+        }
+    });
+
+    bot.on_ready([&bot](const dpp::ready_t& event) {
+        if (dpp::run_once<struct register_bot_commands>()) {
+
+            dpp::slashcommand helpcommand("help", "commands list!", bot.me.id);
+            dpp::slashcommand newcommand("quote", "make a quote with random mitya images!", bot.me.id);
+            newcommand.add_option(
+                dpp::command_option(dpp::co_string, "user_input", "put something idek", true)
+            );
+
+            bot.global_bulk_command_create({newcommand, helpcommand});
+        }
+        bot.set_presence(dpp::presence(dpp::ps_idle, dpp::at_watching, "a Korolevskiy Theatre performance..."));
+    });
+
+    bot.start(dpp::st_wait);
+    return 0;
+}
