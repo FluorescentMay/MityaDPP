@@ -1,3 +1,3 @@
-MityaPy 
+MityaC++
 
 ![](mityadpp.png)

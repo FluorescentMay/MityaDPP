@@ -1,11 +1,13 @@
 #include <iostream>
 #include <fstream>
+#include <cstdlib>
 #include <string>
+#include <vector>
+#include <filesystem>
 #include <nlohmann/json.hpp>
 #include <opencv2/opencv.hpp>
 #include <dpp/dpp.h>
 #include <dpp/unicode_emoji.h>
-#include <cstdlib>
 
 using json = nlohmann::json;
 
@@ -33,7 +35,21 @@ int main() {
             // std::string text = event.command.usr.username + " says... " + user_input;
             std::string text = user_input;
 
-            cv::Mat image = cv::imread("./images/Mitya8.png");
+            /* ----- IMAGE ----- */
+            std::string imagePath = "./images";
+            std::vector<std::string> images;
+
+            for (const auto & entry : std::filesystem::directory_iterator(imagePath)) {
+                images.push_back(entry.path().string());
+            }
+            // randomify
+            std::mt19937 gen{std::random_device{}()};
+            std::uniform_int_distribution<std::size_t> dist(0, images.size() - 1);
+            int randomIndex = dist(gen);
+
+            std::string randomImage = images[randomIndex];
+
+            cv::Mat image = cv::imread(randomImage);
             // cv::putText(image, text, org, fontFace, fontScale, color, thickness, lineType);
             cv::putText(image,
                         text,
