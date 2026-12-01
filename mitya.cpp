@@ -71,6 +71,29 @@ int main() {
 
             event.reply(msg);
         }
+        else if (event.command.get_command_name() == "music") {
+            std::fstream file("yuanshenmusic.txt");
+            std::vector<std::string> lines;
+            std::string line;
+
+            while (std::getline(file, line)) {
+                lines.push_back(line);
+            }
+
+            if (!lines.empty()) {
+                std::mt19937 rng(std::random_device{}());
+                std::uniform_int_distribution<std::size_t> dist(0, lines.size() - 1);
+
+                std::string chosen_music = lines[dist(rng)];
+                std::size_t pos = chosen_music.find("youtube");
+
+                if (pos != std::string::npos) {
+                    chosen_music[pos] = 'k';
+                }
+
+                event.reply(chosen_music);
+            }
+        }
         else if (event.command.get_command_name() == "help") {
             dpp::embed embed = dpp::embed()
             .set_color(0x8256FF)
@@ -89,12 +112,13 @@ int main() {
         if (dpp::run_once<struct register_bot_commands>()) {
 
             dpp::slashcommand helpcommand("help", "commands list!", bot.me.id);
+            dpp::slashcommand musiccommand("music", "random Genshin Impact music!", bot.me.id);
             dpp::slashcommand newcommand("quote", "make a quote with random mitya images!", bot.me.id);
             newcommand.add_option(
                 dpp::command_option(dpp::co_string, "user_input", "put something idek", true)
             );
 
-            bot.global_bulk_command_create({newcommand, helpcommand});
+            bot.global_bulk_command_create({newcommand, helpcommand, musiccommand});
         }
         bot.set_presence(dpp::presence(dpp::ps_idle, dpp::at_watching, "a Korolevskiy Theatre performance..."));
     });
