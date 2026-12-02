@@ -90,7 +90,6 @@ int main() {
                 if (pos != std::string::npos) {
                     chosen_music[pos] = 'k';
                 }
-
                 event.reply(chosen_music);
             }
         }
@@ -118,7 +117,11 @@ int main() {
                 dpp::command_option(dpp::co_string, "user_input", "put something idek", true)
             );
 
-            bot.global_bulk_command_create({newcommand, helpcommand, musiccommand});
+            bot.global_bulk_command_create({
+                newcommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
+                helpcommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
+                musiccommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel})
+            });
         }
         bot.set_presence(dpp::presence(dpp::ps_idle, dpp::at_watching, "a Korolevskiy Theatre performance..."));
     });
