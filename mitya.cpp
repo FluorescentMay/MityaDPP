@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <string>
 #include <vector>
+#include <algorithm>
 #include <filesystem>
 #include <nlohmann/json.hpp>
 #include <opencv2/opencv.hpp>
@@ -12,6 +13,21 @@
 using json = nlohmann::json;
 
 int main() {
+    const char* const PURPLE = "\033[1;35m";
+
+    std::cout << PURPLE << R"(
+        .+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.
+       (    ooo        ooooo  o8o      .                             )
+        )   `88.       .888'  `"'    .o8                            (
+       (     888b     d'888  oooo  .o888oo oooo    ooo  .oooo.       )
+        )    8 Y88. .P  888  `888    888    `88.  .8'  `P  )88b     (
+       (     8  `888'   888   888    888     `88..8'    .oP"888      )
+        )    8    Y     888   888    888 .    `888'    d8(  888     (
+       (    o8o        o888o o888o   "888"     .8'     `Y888""8o     )
+        )                                  .o..P'                   (
+       (                                   `Y8P'                     )
+        "+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"
+    )" << '\n';
     json reader;
 
     std::ifstream reading("token.json", std::ifstream::binary);
@@ -29,6 +45,10 @@ int main() {
             bot.message_add_reaction(event.msg.id, event.msg.channel_id, dpp::unicode_emoji::bulb);
             //event.reply("I got an idea!", true);
         }
+        else if (dpp::lowercase(event.msg.content).find("nicole") != std::string::npos) {
+            dpp::webhook wh("https://discord.com/api/webhooks/1577558529592656076/xP2KhPamUQ5K3WAf1yQGO1s0wqOEk127R3UNptPY7F-y-m4JbSezDXCaqzvxIzGosFSw");
+            bot.execute_webhook(wh, dpp::message("Hi"));
+        }
     });
 
     /* --------------- S L A S H C O M M A N D S --------------- */
@@ -38,8 +58,8 @@ int main() {
             // std::string text = event.command.usr.username + " says... " + user_input;
             std::string text = user_input;
 
-            /* --------------- I M A G E --------------- */
-            std::string imagePath = "./images";
+            /* --------------- Q U O T E --------------- */
+            std::string imagePath = "./images/quote";
             std::vector<std::string> images;
 
             for (const auto & entry : std::filesystem::directory_iterator(imagePath)) {
@@ -94,13 +114,14 @@ int main() {
             }
         }
         else if (event.command.get_command_name() == "help") {
+            dpp::user target_user = event.command.get_issuing_user();
+
             dpp::embed embed = dpp::embed()
             .set_color(0x8256FF)
             .set_title("Mitya C++ Commands")
             .set_author("Mitya", "https://genshin-impact.fandom.com/wiki/Mitya", "https://static.wikia.nocookie.net/gensin-impact/images/f/fd/Mitya_Icon.png/revision/latest?cb=20260812125544")
-            .set_description("Good morning, friend! Wait, is it morning? Ah, doesn't matter! Anyway, please step into my office... Great, sit right here. Someone will be right with you. Just tell them you're Mitya, an expert from the Energy Commission. Got that? Okay, bye bye!")
-            .set_image("https://static.wikia.nocookie.net/gensin-impact/images/c/c2/Version_7.2_Event_Calendar_Wallpaper.png/revision/latest/scale-to-width-down/1000?cb=20261027042026")
-            .set_timestamp(time(0));
+            .set_description("Good morning, " + target_user.get_mention() + "! Wait, is it morning? Ah, doesn't matter! Anyway, please step into my office... Great, sit right here. Someone will be right with you. Just tell them you're Mitya, an expert from the Energy Commission. Got that? Okay, bye bye!")
+            .set_image("https://static.wikia.nocookie.net/gensin-impact/images/c/c2/Version_7.2_Event_Calendar_Wallpaper.png/revision/latest/scale-to-width-down/1000?cb=20261027042026");
 
             dpp::message emsg(event.command.channel_id, embed);
             event.reply(emsg);
