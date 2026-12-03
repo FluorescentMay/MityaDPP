@@ -126,6 +126,47 @@ int main() {
             dpp::message emsg(event.command.channel_id, embed);
             event.reply(emsg);
         }
+        else if (event.command.get_command_name() == "guess") {
+            dpp::embed gembed = dpp::embed()
+            .set_title("Hard Coded Testing")
+            .set_image("attachment://char3.png")
+            .set_color(0x919FFF);
+
+            dpp::message qmsg(event.command.channel_id, gembed);
+            qmsg.add_file("char3.png", dpp::utility::read_file("./images/guess/char3.png"));
+
+            qmsg.add_component(
+                dpp::component().add_component(
+                    dpp::component()
+                    .set_label("Mitya")
+                    .set_style(dpp::cos_primary)
+                    .set_id("3")
+                )
+                .add_component (
+                    dpp::component()
+                    .set_label("Odette")
+                    .set_style(dpp::cos_primary)
+                    .set_id("4")
+                )
+                .add_component (
+                    dpp::component()
+                    .set_label("Ronova?")
+                    .set_style(dpp::cos_primary)
+                    .set_id("666")
+                )
+            );
+            event.reply(qmsg);
+        }
+    });
+
+    bot.on_button_click([&bot](const dpp::button_click_t& event) {
+        if (event.custom_id == "3") {
+            event.reply(dpp::ir_update_message, "Hey its me! Good job");
+        } else if (event.custom_id == "666") {
+            event.reply(dpp::ir_update_message, "...\nhttps://cdn.discordapp.com/attachments/1226821071655800902/1577993401167515678/db623f6512d27bf7d16d07c2d182657d.png?ex=6b129460&is=6b1142e0&hm=f1cff4e36be08df8c2162d14fc378f9674afcc762a99f245a02d1a09aa47a024&");
+        } else {
+            event.reply(dpp::ir_update_message, "Hmm is my distinctive curly hhair not enough?");
+        }
     });
 
     bot.on_ready([&bot](const dpp::ready_t& event) {
@@ -133,6 +174,7 @@ int main() {
 
             dpp::slashcommand helpcommand("help", "commands list!", bot.me.id);
             dpp::slashcommand musiccommand("music", "random Genshin Impact music!", bot.me.id);
+            dpp::slashcommand guesscommand("guess", "still testingggg", bot.me.id);
             dpp::slashcommand newcommand("quote", "make a quote with random mitya images!", bot.me.id);
             newcommand.add_option(
                 dpp::command_option(dpp::co_string, "user_input", "put something idek", true)
@@ -141,6 +183,7 @@ int main() {
             bot.global_bulk_command_create({
                 newcommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
                 helpcommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
+                guesscommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
                 musiccommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel})
             });
         }
