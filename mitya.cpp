@@ -1,4 +1,5 @@
 #include <iostream>
+#include <time.h>
 #include <fstream>
 #include <cstdlib>
 #include <string>
@@ -9,12 +10,14 @@
 #include <opencv2/opencv.hpp>
 #include <dpp/dpp.h>
 #include <dpp/unicode_emoji.h>
+#include <sstream>
 
 using json = nlohmann::json;
 
 int main() {
-    const char* const PURPLE = "\033[1;35m";
+    srand(time(0));
 
+    const char* const PURPLE = "\033[1;35m";
     std::cout << PURPLE << R"(
         .+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.+"+.
        (    ooo        ooooo  o8o      .                             )
@@ -76,18 +79,19 @@ int main() {
             int randomIndex = dist(gen);
             std::string randomImage = images[randomIndex];
 
-            cv::Mat image = cv::imread(randomImage);
-            int textX = (image.cols - text.length()) / 2;
-            cv::Point org(textX, 50);
+            cv::Mat image = cv::imread(randomImage, cv::IMREAD_UNCHANGED);
+            //int textX = (image.cols - text.length()) / 2;
             // cv::putText(image, text, org, fontFace, fontScale, color, thickness, lineType);
-            cv::putText(image,
-                        text,
-                        org,
-                        cv::FONT_HERSHEY_TRIPLEX,
-                        1.2, // scale
-                        cv::Scalar(93, 0, 156), // colour
-                        2, // text thiccness
-                        cv::LINE_AA);
+            cv::putText(
+                image,
+                text,
+                cv::Point(20, 50),
+                cv::FONT_HERSHEY_TRIPLEX,
+                0.8, // scale
+                cv::Scalar(93, 0, 156), // colour
+                2, // text thiccness
+                cv::LINE_AA
+            );
             cv::imwrite("./output/mityaoutput.png", image);
             cv::waitKey(0);
 
