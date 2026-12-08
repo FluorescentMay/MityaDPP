@@ -53,7 +53,7 @@ int main() {
         else if (dpp::lowercase(event.msg.content).find(".r") != std::string::npos) {
             int roll = rand() % 101;
             std::string rolled  = std::to_string(roll);
-            event.reply("You've rolled " + rolled + "!!! <:Mitya_div1:1570679997377552455><:Mitya_div2:1570679998958927924><:Mitya_div3:1570680000603103333><:Mitya_div4:1570680002788462602>", true);
+            event.reply("You've rolled " + rolled + "!!! <:MityaIdea:1578283103334563970>", true);
         }
         else if (dpp::lowercase(event.msg.content).find("nicole") != std::string::npos) {
             dpp::webhook wh("https://discord.com/api/webhooks/1577558529592656076/xP2KhPamUQ5K3WAf1yQGO1s0wqOEk127R3UNptPY7F-y-m4JbSezDXCaqzvxIzGosFSw");
@@ -110,12 +110,14 @@ int main() {
             std::thread([event, texturl]() {
                 std::string outputTemplate = "video";
                 std::string fullPath = "./output" + outputTemplate;
+                std::filesystem::path videoPath = "./output/video.mp4";
 
                 pid_t pid = fork();
 
                 if (pid == 0) {
                     std::vector<std::string> args = {
                         "yt-dlp",
+                        "--max-filesize", "20M",
                         "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
                         "-P", "./output",
                         "-o", outputTemplate,
@@ -136,10 +138,20 @@ int main() {
                     waitpid(pid, &status, 0);
 
                     if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
-                        dpp::message urlmsg(event.command.channel_id, "Download finish!!! <:MityaIdea:1578283103334563970>\nOriginal Link: <" + texturl + ">");
-                        urlmsg.add_file("./output/video.mp4", dpp::utility::read_file("./output/video.mp4"));
-                        event.edit_original_response(dpp::message(urlmsg));
-                        std::filesystem::remove("./output/video.mp4");
+                        std::error_code ec;
+                        std::uintmax_t videoSize = std::filesystem::file_size(videoPath, ec);
+                        constexpr std::uintmax_t MAX_SIZE = 20ULL * 1024 * 1024;
+
+                        if (ec || videoSize > MAX_SIZE) {
+                            event.edit_original_response(dpp::message("Sorry friend! No can do. The video file size is way too large!! <:MityaPray:1568885882629394542>"));
+                            std::filesystem::remove(videoPath, ec);
+                        } else {
+                            dpp::message urlmsg(event.command.channel_id, "Download finish!!! <:Mitya_div1:1570679997377552455><:Mitya_div2:1570679998958927924><:Mitya_div3:1570680000603103333><:Mitya_div4:1570680002788462602>\nOriginal Link: <" + texturl + ">");
+                            urlmsg.add_file("./output/video.mp4", dpp::utility::read_file("./output/video.mp4"));
+                            event.edit_original_response(dpp::message(urlmsg));
+                            std::filesystem::remove(videoPath, ec);
+                        }
+
                     }
                 }
             }).detach();
