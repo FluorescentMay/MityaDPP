@@ -11,6 +11,8 @@
 #include <dpp/dpp.h>
 #include <dpp/unicode_emoji.h>
 #include <sstream>
+#include <unistd.h>
+#include <sys/wait.h>
 
 using json = nlohmann::json;
 
@@ -99,6 +101,48 @@ int main() {
             msg.add_file("./output/mityaoutput.png", dpp::utility::read_file("./output/mityaoutput.png"));
 
             event.reply(msg);
+        }
+        else if (event.command.get_command_name() == "download") {
+            std::string user_inputurl = std::get<std::string>(event.get_parameter("user_inputurl"));
+            event.thinking();
+            std::string texturl = user_inputurl;
+
+            std::thread([event, texturl]() {
+                std::string outputTemplate = "video";
+                std::string fullPath = "./output" + outputTemplate;
+
+                pid_t pid = fork();
+
+                if (pid == 0) {
+                    std::vector<std::string> args = {
+                        "yt-dlp",
+                        "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+                        "-P", "./output",
+                        "-o", outputTemplate,
+                        "--",
+                        texturl
+                    };
+
+                    std::vector<char*> c_args;
+                    for (auto& arg : args) {
+                        c_args.push_back(&arg[0]);
+                    }
+                    c_args.push_back(nullptr);
+
+                    execvp(c_args[0], c_args.data());
+                    _exit(1);
+                } else if (pid > 0) {
+                    int status;
+                    waitpid(pid, &status, 0);
+
+                    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+                        dpp::message urlmsg(event.command.channel_id, "Download finish!!! <:MityaIdea:1578283103334563970>\nOriginal Link: <" + texturl + ">");
+                        urlmsg.add_file("./output/video.mp4", dpp::utility::read_file("./output/video.mp4"));
+                        event.edit_original_response(dpp::message(urlmsg));
+                        std::filesystem::remove("./output/video.mp4");
+                    }
+                }
+            }).detach();
         }
         else if (event.command.get_command_name() == "music") {
             std::fstream file("yuanshenmusic.txt");
@@ -192,6 +236,10 @@ int main() {
             dpp::slashcommand hicommand("hi", "commands list!", bot.me.id);
             dpp::slashcommand musiccommand("music", "random Genshin Impact music!", bot.me.id);
             dpp::slashcommand guesscommand("guess", "still testingggg", bot.me.id);
+            dpp::slashcommand downloadcommand("download", "download YT vdeo as MP4", bot.me.id);
+            downloadcommand.add_option(
+                dpp::command_option(dpp::co_string, "user_inputurl", "enter link", true)
+            );
             dpp::slashcommand newcommand("quote", "make a quote with random mitya images!", bot.me.id);
             newcommand.add_option(
                 dpp::command_option(dpp::co_string, "user_input", "put something idek", true)
@@ -200,6 +248,7 @@ int main() {
             bot.global_bulk_command_create({
                 newcommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
                 hicommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
+                downloadcommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
                 guesscommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
                 musiccommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel})
             });
