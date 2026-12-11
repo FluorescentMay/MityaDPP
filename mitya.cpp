@@ -64,9 +64,14 @@ int main() {
     /* --------------- S L A S H C O M M A N D S --------------- */
     bot.on_slashcommand([&bot](const dpp::slashcommand_t& event) {
         if (event.command.get_command_name() == "quote") {
+            /* --------------- T E X  T --------------- */
             std::string user_input = std::get<std::string>(event.get_parameter("user_input"));
             // std::string text = event.command.usr.username + " says... " + user_input;
             std::string text = user_input;
+
+            std::istringstream words(text);
+            std::string word;
+            std::string wrappedSentence;
 
             /* --------------- Q U O T E --------------- */
             std::string imagePath = "./images/quote";
@@ -82,12 +87,29 @@ int main() {
             std::string randomImage = images[randomIndex];
 
             cv::Mat image = cv::imread(randomImage, cv::IMREAD_UNCHANGED);
+            size_t currentLineLength = 0;
+            int imgWidth = image.size().width / 12;
+            size_t maxWidth = imgWidth;
+
+            while (words >> word) {
+                if (currentLineLength > 0) {
+                    if (currentLineLength + 1 + word.length() > maxWidth) {
+                        wrappedSentence += '\n';
+                        currentLineLength = 0;
+                    } else {
+                        wrappedSentence += ' ';
+                        currentLineLength += 1;
+                    }
+                }
+                wrappedSentence += word;
+                currentLineLength += word.length();
+            }
             //int textX = (image.cols - text.length()) / 2;
             // cv::putText(image, text, org, fontFace, fontScale, color, thickness, lineType);
             cv::putText(
                 image,
-                text,
-                cv::Point(20, 50),
+                wrappedSentence,
+                cv::Point(10, 20),
                 cv::FONT_HERSHEY_TRIPLEX,
                 0.8, // scale
                 cv::Scalar(93, 0, 156), // colour
