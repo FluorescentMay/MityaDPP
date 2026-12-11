@@ -62,7 +62,7 @@ int main() {
     });
 
     /* --------------- S L A S H C O M M A N D S --------------- */
-    bot.on_slashcommand([](const dpp::slashcommand_t& event) {
+    bot.on_slashcommand([&bot](const dpp::slashcommand_t& event) {
         if (event.command.get_command_name() == "quote") {
             std::string user_input = std::get<std::string>(event.get_parameter("user_input"));
             // std::string text = event.command.usr.username + " says... " + user_input;
@@ -151,7 +151,8 @@ int main() {
                             event.edit_original_response(dpp::message(urlmsg));
                             std::filesystem::remove(videoPath, ec);
                         }
-
+                    } else {
+                        event.edit_original_response(dpp::message("Seems like you didn't send a proper link <:MityaConfused:1579767285932097616>"));
                     }
                 }
             }).detach();
@@ -198,6 +199,47 @@ int main() {
 
             dpp::message emsg(event.command.channel_id, embed);
             event.reply(emsg);
+        }
+        else if (event.command.get_command_name() == "enkanetwork") {
+            std::string user_uid = std::get<std::string>(event.get_parameter("user_uid"));
+            event.thinking();
+            std::string Endpoint = "https://enka.network/api/uid/";
+            std::string completeURL = Endpoint + user_uid;
+
+            bot.request(completeURL, dpp::m_get, [event](const dpp::http_request_completion_t& cc) {
+                if (cc.status != 200) {
+                    event.edit_original_response(dpp::message("Uh oh status code returned with <:MityaConfused:1579767285932097616>" + std::to_string(cc.status)));
+                    return;
+                }
+                try {
+                    json data = json::parse(cc.body);
+
+                    // User data
+                    std::string nickname = data["playerInfo"].value("nickname", "Unknown");
+                    int ar_level = data["playerInfo"].value("level", 0);
+                    int world_level = data["playerInfo"].value("worldLevel", 0);
+                    std::string signature = data["playerInfo"].value("signature", "");
+                    // int ttl = data.value("ttl", 60);
+
+                    dpp::embed enkaembed = dpp::embed()
+                    .set_color(dpp::colors::blurple)
+                    .set_title(nickname + " (AR " + std::to_string(ar_level) + ")")
+                    .set_description(signature)
+                    .add_field("World Level", std::to_string(world_level), true);
+                    //.add_field("Cache TTL", std::to_string(ttl) + "s", true);
+
+
+                    event.edit_original_response(dpp::message(event.command.channel_id, enkaembed));
+                } catch (const std::exception& e) {
+                    event.edit_original_response(dpp::message("JSON parse error..."));
+                }
+            },
+            "",
+            "application/json",
+            {
+                {"User-Agent", "MityaDPP/1.0"}
+            }
+            );
         }
         else if (event.command.get_command_name() == "guess") {
             dpp::embed gembed = dpp::embed()
@@ -248,6 +290,10 @@ int main() {
             dpp::slashcommand hicommand("hi", "commands list!", bot.me.id);
             dpp::slashcommand musiccommand("music", "random Genshin Impact music!", bot.me.id);
             dpp::slashcommand guesscommand("guess", "still testingggg", bot.me.id);
+            dpp::slashcommand enkacommand("enkanetwork", "fetch your Genshin profile", bot.me.id);
+            enkacommand.add_option(
+                dpp::command_option(dpp::co_string, "user_uid", "enter Genshin UID", true)
+            );
             dpp::slashcommand downloadcommand("download", "download YT vdeo as MP4", bot.me.id);
             downloadcommand.add_option(
                 dpp::command_option(dpp::co_string, "user_inputurl", "enter link", true)
@@ -262,6 +308,7 @@ int main() {
                 hicommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
                 downloadcommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
                 guesscommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
+                enkacommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel}),
                 musiccommand.set_interaction_contexts({dpp::itc_guild, dpp::itc_bot_dm, dpp::itc_private_channel})
             });
         }
