@@ -64,9 +64,10 @@ int main() {
     /* --------------- S L A S H C O M M A N D S --------------- */
     bot.on_slashcommand([&bot](const dpp::slashcommand_t& event) {
         if (event.command.get_command_name() == "quote") {
+            dpp::user target_user = event.command.get_issuing_user();
             /* --------------- T E X  T --------------- */
             std::string user_input = std::get<std::string>(event.get_parameter("user_input"));
-            // std::string text = event.command.usr.username + " says... " + user_input;
+            std::string user_quote = target_user.get_mention() + "'s quote:";
             std::string text = user_input;
 
             std::istringstream words(text);
@@ -109,7 +110,7 @@ int main() {
             cv::putText(
                 image,
                 wrappedSentence,
-                cv::Point(10, 20),
+                cv::Point(10, 30),
                 cv::FONT_HERSHEY_TRIPLEX,
                 0.8, // scale
                 cv::Scalar(93, 0, 156), // colour
@@ -119,7 +120,7 @@ int main() {
             cv::imwrite("./output/mityaoutput.png", image);
             cv::waitKey(0);
 
-            dpp::message msg(event.command.channel_id, text);
+            dpp::message msg(event.command.channel_id, user_quote);
             msg.add_file("./output/mityaoutput.png", dpp::utility::read_file("./output/mityaoutput.png"));
 
             event.reply(msg);
